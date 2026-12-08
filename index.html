@@ -1,0 +1,549 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Photobooth album</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #ffffff;
+            color: #000000;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 430px;
+            height: 100vh;
+            background-color: #ffffff;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .screen {
+            display: none;
+            width: 100%;
+            height: 100vh;
+            flex-direction: column;
+            align-items: center;
+            background-color: #ffffff;
+            position: relative;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* ================= NÚT BACK NHỎ Ở GÓC TRÊN BÊN TRÁI ================= */
+        .nav-back-btn {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            width: 32px;
+            height: 32px;
+            background: transparent;
+            border: none;
+            color: #000000;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            padding: 0;
+            transition: opacity 0.15s ease;
+        }
+
+        .nav-back-btn:active {
+            opacity: 0.5;
+        }
+
+        /* ================= HÌNH 1: MÀN HÌNH CHÀO ================= */
+        #screen-1 {
+            justify-content: flex-start;
+            padding-top: 25vh;
+        }
+
+        .title-main {
+            font-size: 3rem;
+            font-weight: 400;
+            color: #000000;
+            letter-spacing: -0.5px;
+            line-height: 1.1;
+            text-align: center;
+        }
+
+        .title-sub {
+            font-size: 1.5rem;
+            font-weight: 400;
+            color: #000000;
+            margin-top: 28px;
+            margin-bottom: 130px;
+            text-align: center;
+        }
+
+        .cta-wrapper {
+            width: 82%;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+        }
+
+        .black-btn {
+            width: 100%;
+            height: 54px;
+            background-color: #000000;
+            color: #ffffff;
+            border: none;
+            border-radius: 0;
+            font-family: inherit;
+            font-size: 1.05rem;
+            font-weight: 400;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.15s ease;
+        }
+
+        .black-btn:active {
+            opacity: 0.8;
+        }
+
+        .credit-text {
+            font-size: 0.78rem;
+            color: #000000;
+            margin-top: 10px;
+            font-weight: 400;
+        }
+
+        /* ================= HÌNH 2: MENU ALBUM / THÊM ẢNH ================= */
+        #screen-2 {
+            justify-content: center;
+            padding: 0 9%;
+            gap: 54px;
+        }
+
+        /* ================= HÌNH 3: LƯỚT NGANG TỪNG TRANG FRAME ================= */
+        #screen-3-wrapper {
+            display: none;
+            width: 100%;
+            height: 100vh;
+            position: relative;
+            background-color: #ffffff;
+        }
+
+        #screen-3-wrapper.active {
+            display: block;
+        }
+
+        #screen-3 {
+            display: flex;
+            width: 100%;
+            height: 100vh;
+            flex-direction: row;
+            overflow-x: auto;
+            overflow-y: hidden;
+            scroll-snap-type: x mandatory;
+            scroll-behavior: smooth;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+
+        #screen-3::-webkit-scrollbar {
+            display: none;
+        }
+
+        .photobooth-page {
+            flex: 0 0 100%;
+            width: 100%;
+            height: 100vh;
+            scroll-snap-align: start;
+            scroll-snap-stop: always;
+            background-color: #ffffff;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 78px 66px 135px 66px;
+        }
+
+        /* LỚP 1 (Dưới cùng, z-index: 1): Ngôi sao vàng & Trái tim hồng */
+        .bg-decor {
+            position: absolute;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* LỚP 2 (Ở giữa, z-index: 2): Ảnh người dùng tải lên, đè lên sao & tim */
+        .photo-item {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        .photo-item img {
+            width: auto;
+            max-width: 100%;
+            height: auto;
+            max-height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+
+        .photo-item .del-trigger {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            background: rgba(0, 0, 0, 0.7);
+            color: #fff;
+            border: none;
+            width: 22px;
+            height: 22px;
+            font-size: 12px;
+            cursor: pointer;
+            display: none;
+            z-index: 5;
+        }
+
+        .photo-item:hover .del-trigger {
+            display: block;
+        }
+
+        /* LỚP 3 (Trên cùng, z-index: 3): Ảnh Shin-chan đã tách nền đè lên trên ảnh người dùng */
+        .shin-img-decor {
+            position: absolute;
+            bottom: 8px;
+            left: 10px;
+            width: 108px;
+            height: auto;
+            z-index: 3;
+            pointer-events: none;
+            object-fit: contain;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+
+    <!-- HÌNH 1 -->
+    <section id="screen-1" class="screen active">
+        <div class="title-main">Photobooth</div>
+        <div class="title-sub">album</div>
+        <div class="cta-wrapper">
+            <button class="black-btn" onclick="showScreen('screen-2')">Xin chao !</button>
+            <div class="credit-text">madebynhut</div>
+        </div>
+    </section>
+
+    <!-- HÌNH 2 -->
+    <section id="screen-2" class="screen">
+        <button class="nav-back-btn" title="Quay lại" onclick="showScreen('screen-1')">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter">
+                <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+        </button>
+
+        <button class="black-btn" onclick="openAlbumFrame()">Album</button>
+        <input type="file" id="photo-input" accept="image/*" multiple hidden>
+        <button class="black-btn" onclick="document.getElementById('photo-input').click()">Thêm ảnh</button>
+    </section>
+
+    <!-- HÌNH 3: CHỨA CÁC TRANG FRAME LƯỚT NGANG -->
+    <div id="screen-3-wrapper" class="screen">
+        <button class="nav-back-btn" title="Quay lại" onclick="showScreen('screen-2')">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter">
+                <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+        </button>
+
+        <section id="screen-3"></section>
+    </div>
+
+</div>
+
+<script>
+    // URL ảnh Shin-chan bạn cung cấp
+    const SHIN_IMAGE_URL = 'https://cdn2.fptshop.com.vn/unsafe/hinh_nen_shin_cau_be_but_chi_28_c4cd5a74bb.jpg';
+    let processedShinDataUrl = localStorage.getItem('nhut_shin_url_transparent_v1') || null;
+
+    // Tự động tải ảnh từ URL, tách sạch nền xám xung quanh và cắt sát khung hình nhân vật
+    function removeBackgroundAndCrop(imgUrl, callback) {
+        const img = new Image();
+        img.crossOrigin = 'Anonymous';
+        img.onload = function() {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = img.width;
+            canvas.height = img.height;
+            ctx.drawImage(img, 0, 0);
+
+            try {
+                const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const data = imgData.data;
+                const w = canvas.width;
+                const h = canvas.height;
+
+                // Lấy mẫu màu nền ở góc trên cùng bên trái
+                const bgR = data[0];
+                const bgG = data[1];
+                const bgB = data[2];
+                const tolerance = 38;
+
+                const visited = new Uint8Array(w * h);
+                const stack = [0, w - 1, (h - 1) * w, h * w - 1];
+
+                function isBgColor(idx) {
+                    const p = idx * 4;
+                    return Math.abs(data[p] - bgR) < tolerance &&
+                           Math.abs(data[p + 1] - bgG) < tolerance &&
+                           Math.abs(data[p + 2] - bgB) < tolerance;
+                }
+
+                // Loang từ 4 góc biên để xóa hoàn toàn nền xám bên ngoài viền trắng
+                while (stack.length > 0) {
+                    const curr = stack.pop();
+                    if (visited[curr]) continue;
+                    visited[curr] = 1;
+
+                    if (isBgColor(curr)) {
+                        data[curr * 4 + 3] = 0;
+                        const x = curr % w;
+                        const y = Math.floor(curr / w);
+                        if (x > 0) stack.push(curr - 1);
+                        if (x < w - 1) stack.push(curr + 1);
+                        if (y > 0) stack.push(curr - w);
+                        if (y < h - 1) stack.push(curr + w);
+                    }
+                }
+
+                ctx.putImageData(imgData, 0, 0);
+
+                // Cắt gọn sát nhân vật sau khi tách nền
+                let minX = w, minY = h, maxX = 0, maxY = 0;
+                for (let y = 0; y < h; y++) {
+                    for (let x = 0; x < w; x++) {
+                        if (data[(y * w + x) * 4 + 3] > 10) {
+                            if (x < minX) minX = x;
+                            if (x > maxX) maxX = x;
+                            if (y < minY) minY = y;
+                            if (y > maxY) maxY = y;
+                        }
+                    }
+                }
+
+                if (maxX > minX && maxY > minY) {
+                    const cropW = maxX - minX + 1;
+                    const cropH = maxY - minY + 1;
+                    const cropCanvas = document.createElement('canvas');
+                    cropCanvas.width = cropW;
+                    cropCanvas.height = cropH;
+                    cropCanvas.getContext('2d').drawImage(canvas, minX, minY, cropW, cropH, 0, 0, cropW, cropH);
+                    const resultUrl = cropCanvas.toDataURL('image/png');
+                    try {
+                        localStorage.setItem('nhut_shin_url_transparent_v1', resultUrl);
+                    } catch (e) {}
+                    callback(resultUrl);
+                } else {
+                    callback(imgUrl);
+                }
+            } catch (err) {
+                // Nếu máy chủ ảnh chặn CORS khi đọc pixel canvas, dùng proxy CORS miễn phí để tách nền
+                if (!imgUrl.startsWith('https://corsproxy.io/')) {
+                    removeBackgroundAndCrop('https://corsproxy.io/?' + encodeURIComponent(SHIN_IMAGE_URL), callback);
+                } else {
+                    callback(SHIN_IMAGE_URL);
+                }
+            }
+        };
+        img.onerror = function() {
+            callback(SHIN_IMAGE_URL);
+        };
+        img.src = imgUrl;
+    }
+
+    // Chạy tách nền ngay khi trang khởi động
+    if (!processedShinDataUrl) {
+        removeBackgroundAndCrop(SHIN_IMAGE_URL, (url) => {
+            if (url) {
+                processedShinDataUrl = url;
+                document.querySelectorAll('.shin-img-decor').forEach(el => el.src = url);
+            }
+        });
+    }
+
+    // Định nghĩa SVG Ngôi sao vàng bo góc
+    function createStarSVG(size, rotate) {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" style="transform: rotate(${rotate}deg);">
+            <path d="M50 8 L63 35 L93 39 L71 60 L76 90 L50 76 L24 90 L29 60 L7 39 L37 35 Z" 
+                  fill="#ffdf5d" stroke="#ffdf5d" stroke-width="8" stroke-linejoin="round"/>
+        </svg>`;
+    }
+
+    // Định nghĩa SVG Trái tim hồng màu nước
+    function createHeartSVG(size, rotate, uid) {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" style="transform: rotate(${rotate}deg);">
+            <defs>
+                <radialGradient id="wc-${uid}" cx="40%" cy="35%" r="65%">
+                    <stop offset="0%" stop-color="#fad2d8"/>
+                    <stop offset="65%" stop-color="#f2a2ae"/>
+                    <stop offset="100%" stop-color="#e58796"/>
+                </radialGradient>
+            </defs>
+            <path d="M50 88 C20 65, 6 46, 6 29 C6 15, 17 6, 30 6 C40 6, 47 13, 50 19 C53 13, 60 6, 70 6 C83 6, 94 15, 94 29 C94 46, 80 65, 50 88 Z" 
+                  fill="url(#wc-${uid})" opacity="0.92"/>
+        </svg>`;
+    }
+
+    // Tạo một trang Frame đầy đủ 3 lớp: Sao/Tim (z=1) -> Ảnh người dùng (z=2) -> Ảnh Shin-chan tách nền (z=3)
+    function buildPageElement(photoSrc, pageIndex) {
+        const page = document.createElement('div');
+        page.className = 'photobooth-page';
+
+        // 1. LỚP DƯỚI CÙNG (z-index: 1): Các ngôi sao vàng và trái tim hồng
+        const items = [
+            { type: 'star', top: '4%', left: '19%', size: 32, rot: 12 },
+            { type: 'star', top: '2.5%', right: '18%', size: 32, rot: -10 },
+            { type: 'star', top: '19.5%', right: '7%', size: 32, rot: 5 },
+            { type: 'star', top: '28.5%', left: '2%', size: 32, rot: -15 },
+            { type: 'star', top: '42%', right: '5%', size: 32, rot: 10 },
+            { type: 'star', top: '53%', left: '6%', size: 32, rot: 12 },
+            { type: 'star', top: '65%', right: '2%', size: 32, rot: -8 },
+            { type: 'star', top: '75.5%', left: '1.5%', size: 32, rot: 15 },
+
+            { type: 'heart', top: '6.5%', left: '47%', size: 42, rot: -4 },
+            { type: 'heart', top: '8.5%', right: '2%', size: 42, rot: 15 },
+            { type: 'heart', top: '13%', left: '3.5%', size: 42, rot: -12 },
+            { type: 'heart', top: '31.5%', right: '10%', size: 42, rot: 10 },
+            { type: 'heart', top: '40%', left: '3%', size: 42, rot: -14 },
+            { type: 'heart', top: '52.5%', right: '2%', size: 42, rot: 18 },
+            { type: 'heart', top: '63.5%', left: '2.5%', size: 42, rot: -10 },
+            { type: 'heart', top: '77.5%', right: '7%', size: 42, rot: 8 }
+        ];
+
+        items.forEach((item, idx) => {
+            const el = document.createElement('div');
+            el.className = 'bg-decor';
+            if (item.top) el.style.top = item.top;
+            if (item.left) el.style.left = item.left;
+            if (item.right) el.style.right = item.right;
+            el.innerHTML = item.type === 'star' 
+                ? createStarSVG(item.size, item.rot) 
+                : createHeartSVG(item.size, item.rot, `${pageIndex}-${idx}`);
+            page.appendChild(el);
+        });
+
+        // 2. LỚP Ở GIỮA (z-index: 2): Ảnh người dùng tải lên, đè lên các ngôi sao và trái tim
+        if (photoSrc) {
+            const photoItem = document.createElement('div');
+            photoItem.className = 'photo-item';
+            photoItem.innerHTML = `
+                <img src="${photoSrc}" alt="">
+                <button class="del-trigger" onclick="removePhoto(${pageIndex})">×</button>
+            `;
+            page.appendChild(photoItem);
+        }
+
+        // 3. LỚP TRÊN CÙNG (z-index: 3): Ảnh Shin-chan từ URL đã tách nền, chồng lên trên ảnh người dùng
+        const shinImg = document.createElement('img');
+        shinImg.className = 'shin-img-decor';
+        shinImg.alt = 'Shin-chan';
+        shinImg.src = processedShinDataUrl || SHIN_IMAGE_URL;
+        page.appendChild(shinImg);
+
+        return page;
+    }
+
+    // Điều hướng giữa 3 màn hình
+    function showScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+    }
+
+    // Quản lý dữ liệu ảnh trong Album
+    let albumPhotos = JSON.parse(localStorage.getItem('nhut_pb_album')) || [];
+
+    function renderAlbumPages(scrollToLast = false) {
+        const container = document.getElementById('screen-3');
+        container.innerHTML = '';
+
+        albumPhotos.forEach((src, index) => {
+            container.appendChild(buildPageElement(src, index));
+        });
+
+        if (scrollToLast && albumPhotos.length > 0) {
+            setTimeout(() => {
+                container.scrollLeft = container.scrollWidth;
+            }, 50);
+        } else {
+            container.scrollLeft = 0;
+        }
+    }
+
+    // Bấm vào ô "Album": Nếu chưa có ảnh nào thì thông báo "Xin hãy thêm ảnh"
+    function openAlbumFrame(scrollToLast = false) {
+        if (albumPhotos.length === 0) {
+            alert('Xin hãy thêm ảnh');
+            return;
+        }
+        renderAlbumPages(scrollToLast);
+        showScreen('screen-3-wrapper');
+    }
+
+    function removePhoto(index) {
+        albumPhotos.splice(index, 1);
+        localStorage.setItem('nhut_pb_album', JSON.stringify(albumPhotos));
+        if (albumPhotos.length === 0) {
+            showScreen('screen-2');
+        } else {
+            renderAlbumPages(false);
+        }
+    }
+
+    // Thêm ảnh mới -> lồng vừa khít vào trang Frame mới
+    document.getElementById('photo-input').addEventListener('change', function(e) {
+        const files = Array.from(e.target.files);
+        if (files.length === 0) return;
+
+        let loadedCount = 0;
+        files.forEach(file => {
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                albumPhotos.push(ev.target.result);
+                loadedCount++;
+                if (loadedCount === files.length) {
+                    try {
+                        localStorage.setItem('nhut_pb_album', JSON.stringify(albumPhotos));
+                    } catch (err) {
+                        alert('Dung lượng lưu trữ trình duyệt đã đầy, hãy xóa bớt ảnh cũ.');
+                    }
+                    openAlbumFrame(true);
+                }
+            };
+            reader.readAsDataURL(file);
+        });
+        this.value = '';
+    });
+</script>
+
+</body>
+</html>
